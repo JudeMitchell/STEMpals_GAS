@@ -5,6 +5,13 @@ function testEmailConfig(){
   sendListOfEmails(testerInputSheet, true);
 }
 
+function sendEmailsFromScheduler(){
+  const mailMergeCPSS = HelperFunctions.getSpreadsheet('Mail Merge');
+  const scheduleSheet = mailMergeCPSS.getSheetByName('Scheduler');
+
+  sendListOfEmails(scheduleSheet, false);
+}
+
 function sendListOfEmails(emailConfigSheet, testMode=false) {
   var startTime = new Date();
   const mailMergeCPSS = HelperFunctions.getSpreadsheet('Mail Merge');
@@ -53,48 +60,72 @@ function sendListOfEmails(emailConfigSheet, testMode=false) {
         
         if ( sFilterColumn != '' ){
           var sTriggerValue = emailConfigSheet.getRange(sRow, emailConfigClmnNbrs['Value to trigger email'], 1, 1).getValue();
+          var sExcludeValue = null;
+          if ( typeof(sTriggerValue) != 'number' ){
+            if ( sTriggerValue.slice(0,1) == '!' ){
+              var sExcludeValue = sTriggerValue.slice(1);
+              sTriggerValue = null;
+            }
+          }
         }
-
+        
         var draftEmailFound = false;
         for ( d of drafts ){
           if ( d.getMessage().getSubject() == sDraftName ){
-            var draftHTMLBody = d.getMessage().getBody();
-            var variablePlaceholders = draftHTMLBody.match(/\{\{\s*([^{}]*?)\s*\}\}/g);
             draftEmailFound = true;
-            break;
+            var draftHTMLBody = d.getMessage().getBody();
+
+            var recipientPlaceholders = [...draftHTMLBody.matchAll(/\{\{\s*([^{}]*?)\s*\}\}/g)].map(m => m[1]);
+            var emailPlaceholders = [...draftHTMLBody.matchAll(/\[\[\s*([^{}]*?)\s*\]\]/g)].map(m => m[1]);
           }
         }
+
         if ( ! draftEmailFound ){
-          failEmail('templateNotFound', sDraftName, sDraftName, sRecipients, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
+          failEmail('templateNotFound', sDraftName, sDraftName, sRecipients, sYear, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
           sErrorCount += 1;
         }
 
         var recipientSheet = runSheetSS.getSheetByName(sRecipients);
         if ( recipientSheet == null ){
-          failEmail('recipientSheetNotFound', sRecipients, sDraftName, sRecipients, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
+          failEmail('recipientSheetNotFound', sRecipients, sDraftName, sRecipients, sYear, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
           sErrorCount += 1;
         }
-        var recipientsClmnNbrs = HelperFunctions.findAllColumns('number', recipientSheet, 'School');
-
-        for ( vph of variablePlaceholders ){
-          if ( ! Object.keys(recipientsClmnNbrs).includes(vph.replaceAll('{', '').replaceAll('}', '')) ){
-            failEmail('placeholderNotFound', vph, sDraftName, sRecipients, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
-            sErrorCount += 1;
-          }
-        }
-
-
-        if ( ! Object.keys(recipientsClmnNbrs).includes(sFilterColumn) ){
-          failEmail('filterColumnNotFound', sFilterColumn, sDraftName, sRecipients, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
-          sErrorCount += 1;
-        }
-
+        
         if ( sRecipients == 'Teachers' | sRecipients == 'JM Teachers' ){
           var emailClmnName = 'Editor Email';
           var firstDataRow = 4;
         } else {
           var emailClmnName = 'Email';
           var firstDataRow = 2;
+        }
+        var recipientsClmnNbrs = HelperFunctions.findAllColumns('number', recipientSheet, emailClmnName);
+
+        if ( sFilterColumn != '' ){
+          if ( ! Object.keys(recipientsClmnNbrs).includes(sFilterColumn) ){
+            failEmail('filterColumnNotFound', sFilterColumn, sDraftName, sRecipients, sYear, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
+            sErrorCount += 1;
+          }
+        }
+
+        for ( rph of recipientPlaceholders ){
+          Logger.log(rph);
+          if ( ! Object.keys(recipientsClmnNbrs).includes(rph) ){
+          // if ( ! Object.keys(recipientsClmnNbrs).includes(rph.replaceAll('{', '').replaceAll('}', '')) ){
+            failEmail('recipientPlaceholderNotFound', rph, sDraftName, sRecipients, sYear, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
+            sErrorCount += 1;
+          }
+        }
+
+        if ( emailPlaceholders.length > 0 ){
+          var emailPlaceholderDict = {};
+          for ( eph of emailPlaceholders ){
+            try {
+              emailPlaceholderDict[eph] = HelperFunctions.getKeyDate(eph, '<EEEE> <d><ord> <mmm> <YYYY>');
+            } catch {
+              failEmail('emailPlaceholderNotFound', eph, sDraftName, sRecipients, sYear, sSendAfter, sFilterColumn, sTriggerValue, startTime, mailMergeCPSS, testMode);
+              sErrorCount += 1;
+            }
+          }
         }
 
         if ( ! testMode ){
@@ -129,16 +160,24 @@ function sendListOfEmails(emailConfigSheet, testMode=false) {
               }
             }   
             if ( sendEmail ){
-              // REPLACE PLACEHOLDERS
+              // REPLACE RECIPIENT PLACEHOLDERS
               var recEmailBody = draftHTMLBody;
-              for ( vph of variablePlaceholders ){
-                var vphValue = recipientSheet.getRange(recRow, recipientsClmnNbrs[vph.replaceAll('{', '').replaceAll('}', '')], 1, 1).getValue();
-                recEmailBody = recEmailBody.replace(vph, vphValue);
+              for ( rph of recipientPlaceholders ){
+                var rphValue = recipientSheet.getRange(recRow, recipientsClmnNbrs[rph], 1, 1).getValue();
+                recEmailBody = recEmailBody.replace('{{' + rph + '}}', rphValue);
+              }
+
+              // REPLACE EMAIL PLACEHOLDERS
+              var emailEmailBody = recEmailBody;
+              for ( eph of emailPlaceholders ){
+                // var rphValue = recipientSheet.getRange(recRow, recipientsClmnNbrs[rph], 1, 1).getValue();
+                // var rphValue = recipientSheet.getRange(recRow, recipientsClmnNbrs[rph.replaceAll('{', '').replaceAll('}', '')], 1, 1).getValue();
+                emailEmailBody = emailEmailBody.replace('[[' + eph + ']]', emailPlaceholderDict[eph]);
               }
               
               MailApp.sendEmail({ 'to': recEmail,
                                   'subject': sDraftName,
-                                  'htmlBody': recEmailBody
+                                  'htmlBody': emailEmailBody, inlineImages
                                   });
             }     
           }
