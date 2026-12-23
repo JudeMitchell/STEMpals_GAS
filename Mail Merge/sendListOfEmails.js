@@ -108,12 +108,24 @@ function sendListOfEmails(emailConfigSheet, testMode=false) {
             if ( sFilterColumn == '' ){
               var sendEmail = true;
             } else {
-              Logger.log('  = Filtering email recipients: ' + sFilterColumn + ' = ' + sTriggerValue);
-              var recFilterValue = recipientSheet.getRange(recRow, recipientsClmnNbrs[sFilterColumn], 1, 1).getValue();
-              if ( recFilterValue == sTriggerValue ){
-                var sendEmail = true;
+              if ( sTriggerValue != null ){
+                Logger.log('  = Filtering email recipients: ' + sFilterColumn + ' = ' + sTriggerValue);
+                var recFilterValue = recipientSheet.getRange(recRow, recipientsClmnNbrs[sFilterColumn], 1, 1).getValue();
+                if ( recFilterValue == sTriggerValue ){
+                  var sendEmail = true;
+                } else {
+                  var sendEmail = false;
+                }
               } else {
-                var sendEmail = false;
+                Logger.log('  = Filtering email recipients: ' + sFilterColumn + ' != ' + sExcludeValue);
+                var recFilterValue = recipientSheet.getRange(recRow, recipientsClmnNbrs[sFilterColumn], 1, 1).getValue();
+                Logger.log(recFilterValue)
+                Logger.log(sExcludeValue)
+                if ( recFilterValue != sExcludeValue ){
+                  var sendEmail = true;
+                } else {
+                  var sendEmail = false;
+                }
               }
             }   
             if ( sendEmail ){
