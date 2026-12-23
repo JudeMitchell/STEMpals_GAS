@@ -77,6 +77,22 @@ function sendListOfEmails(emailConfigSheet, testMode=false) {
 
             var recipientPlaceholders = [...draftHTMLBody.matchAll(/\{\{\s*([^{}]*?)\s*\}\}/g)].map(m => m[1]);
             var emailPlaceholders = [...draftHTMLBody.matchAll(/\[\[\s*([^{}]*?)\s*\]\]/g)].map(m => m[1]);
+
+            // var recipientPlaceholders = draftHTMLBody.match(/\{\{\s*([^{}]*?)\s*\}\}/g);
+            // //  Logger.log(recipientPlaceholders);
+            // // return;
+            // var emailPlaceholders = draftHTMLBody.match(/\[\[\s*([^{}]*?)\s*\]\]/g);
+
+            var inlineBlobs = d.getMessage().getAttachments({ includeInlineImages: true, includeAttachments: false });
+            if ( inlineBlobs.length > 0 ){
+              var imageCIDs = [...draftHTMLBody.matchAll(/<img data-surl="cid:(.*?)"/g)].map(m => m[1]);
+              var inlineImages = {};
+              inlineBlobs.forEach((blob, idx) => {
+                var key = imageCIDs[Object.keys(inlineImages).length];
+                inlineImages[key] = blob;
+              })
+              // break;
+            }
           }
         }
 
