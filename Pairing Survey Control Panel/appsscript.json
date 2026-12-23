@@ -1,22 +1,22 @@
 {
   "timeZone": "Australia/Melbourne",
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
   "dependencies": {
+    "enabledAdvancedServices": [
+      {
+        "userSymbol": "Drive",
+        "serviceId": "drive",
+        "version": "v3"
+      }
+    ],
     "libraries": [
       {
-        "userSymbol": "STEMpalsHelperFunctions",
+        "userSymbol": "HelperFunctions",
         "version": "0",
         "libraryId": "11ZaJdA-iaze-7nvPcXI0z569w2hWqYxEJZ4GHlPoqZppmivdCir-lK0w",
         "developmentMode": true
       }
-    ],
-    "enabledAdvancedServices": [
-      {
-        "userSymbol": "Drive",
-        "version": "v3",
-        "serviceId": "drive"
-      }
     ]
-  },
-  "exceptionLogging": "STACKDRIVER",
-  "runtimeVersion": "V8"
+  }
 }
