@@ -7,7 +7,6 @@ function testEmailConfig(){
 
 function sendListOfEmails(emailConfigSheet, testMode=false) {
   var startTime = new Date();
-  const runSheetSS = HelperFunctions.getRunSheet();
   const mailMergeCPSS = HelperFunctions.getSpreadsheet('Mail Merge');
 
   var emailConfigClmnNbrs = HelperFunctions.findAllColumns('number', emailConfigSheet, 'Name');
@@ -41,6 +40,14 @@ function sendListOfEmails(emailConfigSheet, testMode=false) {
         }
         
         Logger.log(' - SENDING EMAIL: ' + sDraftName + ' to ' + sRecipients);
+        
+        var sYear = emailConfigSheet.getRange(sRow, emailConfigClmnNbrs['Run sheet year'], 1, 1).getValue();
+        var runSheetSS = HelperFunctions.getRunSheet(sYear);
+
+        var sEmailsTotal = emailConfigSheet.getRange(sRow, emailConfigClmnNbrs['Number to send'], 1, 1).getValue() || null;
+        var sEmailsSent = emailConfigSheet.getRange(sRow, emailConfigClmnNbrs['Number sent'], 1, 1).getValue() || 0;
+        var sEmailsFailed = emailConfigSheet.getRange(sRow, emailConfigClmnNbrs['Number failed'], 1, 1).getValue() || 0;
+
         var sDraftName = emailConfigSheet.getRange(sRow, emailConfigClmnNbrs['Name'], 1, 1).getValue();
         var sFilterColumn = emailConfigSheet.getRange(sRow, emailConfigClmnNbrs['Filter column'], 1, 1).getValue();
         
