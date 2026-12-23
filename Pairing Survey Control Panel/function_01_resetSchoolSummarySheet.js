@@ -1,12 +1,14 @@
 function resetSchoolSummarySheet() {
-  const pairingSurveySS = SpreadsheetApp.openById('1Gbwcwc0JyyrWd49I0-cS2lwMB-ync_p9w9XB0lKbu48');
-  const controlPanelTab = pairingSurveySS.getSheetByName('Control Panel');
-  const summaryTab = pairingSurveySS.getSheetByName('School Summary');
+  const pairingCPSS = HelperFunctions.openSpreadsheet('Pairing Survey Control Panel');
+  // const pairingSurveySS = SpreadsheetApp.openById('1Gbwcwc0JyyrWd49I0-cS2lwMB-ync_p9w9XB0lKbu48');
+  // const controlPanelTab = pairingSurveySS.getSheetByName('Control Panel');
+  const summaryTab = pairingCPSS.getSheetByName('School Summary');
 
-  const templateFormID = controlPanelTab.getRange('B2').getValue();
-  const yearFolderID = controlPanelTab.getRange('B4').getValue();
-  var yearFolder = DriveApp.getFolderById(yearFolderID);
-  const year = controlPanelTab.getRange('B6').getValue();
+  // const templateFormI = HelperFunctions.getTemplateFile('Student pairing survey', 'file');
+  // const yearFolderID = HelperFunctions.getYearFolder
+  // // const yearFolderID = controlPanelTab.getRange('B4').getValue();
+  // var yearFolder = DriveApp.getFolderById(yearFolderID);
+  // const year = controlPanelTab.getRange('B6').getValue();
 
   const yearRunSheetSSFile = yearFolder.getFilesByName(year + ' STEMpals Run Sheet').next();
   const yearRunSheetSS = SpreadsheetApp.open(yearRunSheetSSFile);

@@ -6,7 +6,7 @@ function createRunSheet() {
   const userGuideSheet = fileManagerSS.getSheetByName('User Guide');
   const runSheetIDsSheet = fileManagerSS.getSheetByName('Run Sheet IDs');
   const folderIDsSheet = fileManagerSS.getSheetByName('Folder IDs');
-  const runSheetTemplate = getTemplateFile('Run Sheet', 'file');
+  const runSheetTemplate = getTemplateFile('Run sheet', 'file');
 
   // copy link formulas
   var userGuideFormulas = userGuideSheet.getRange('B1:C2').getFormulas();
